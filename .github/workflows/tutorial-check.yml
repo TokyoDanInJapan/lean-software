@@ -1,0 +1,58 @@
+name: Tutorial check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SYSML_VALIDATE_VERSION: 0.59.0
+  SYSML_VALIDATE_SHA256: 062551e477c3e5c25398ee9d842db992a3d45533b1ac0a0c5847b76999cb1a4e
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # --changed compares the branch with main
+
+      # Installs the version in lean-toolchain, and builds every proof.
+      - uses: leanprover/lean-action@v1
+        with:
+          test: false
+          lint: false
+
+      - name: Check the tutorial
+        if: github.repository == 'TokyoDanInJapan/lean-software'
+        run: |
+          python3 tools/check.py --course
+          python3 tools/selftest.py
+
+      - name: Check your exercises
+        if: github.repository != 'TokyoDanInJapan/lean-software'
+        run: python3 tools/check.py --changed origin/main
+
+      - name: Print the trace report
+        run: lake env lean TraceReport.lean
+
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Get sysml-validate
+        run: |
+          curl -fsSLo sysml-validate.tgz "https://github.com/voidaliot/sysml-v2-vscext-release/releases/download/v${SYSML_VALIDATE_VERSION}/sysml-validate-${SYSML_VALIDATE_VERSION}.tgz"
+          echo "${SYSML_VALIDATE_SHA256}  sysml-validate.tgz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/sysml-validate"
+          tar xzf sysml-validate.tgz -C "$RUNNER_TEMP/sysml-validate"
+
+      - name: Check the SysML models
+        run: node "$RUNNER_TEMP/sysml-validate/package/out/main.js" sysml --format github

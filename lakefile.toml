@@ -1,0 +1,10 @@
+name = "parcelhub"
+version = "0.1.0"
+defaultTargets = ["ParcelHub", "oracle"]
+
+[[lean_lib]]
+name = "ParcelHub"
+
+[[lean_exe]]
+name = "oracle"
+root = "Oracle"
